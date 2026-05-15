@@ -367,6 +367,26 @@
         }
 
         // Send message function
+        let voiceMode = false;
+
+        function speakText(text, lang) {
+          if (!window.speechSynthesis || !text) return;
+          const utterance = new SpeechSynthesisUtterance(text);
+          utterance.lang = lang;
+          window.speechSynthesis.cancel();
+          window.speechSynthesis.speak(utterance);
+        }
+
+        function getSpeakLanguage() {
+          const lang = languageSelect.value;
+          if (lang === "en") return "en-US";
+          if (lang === "hi") return "hi-IN";
+          if (lang === "kn") return "kn-IN";
+          if (lang === "ta") return "ta-IN";
+          if (lang === "te") return "te-IN";
+          return "en-US";
+        }
+
         function sendQuery() {
           const query = queryInput.value.trim();
           const language = languageSelect.value;
@@ -405,6 +425,10 @@
             chatBox.scrollTop = chatBox.scrollHeight;
             adjustContainerHeight();
             queryInput.value = "";
+            if (voiceMode) {
+              speakText(botMsg.textContent, getSpeakLanguage());
+              voiceMode = false;
+            }
             return;
           }
 
@@ -432,6 +456,10 @@
               chatBox.appendChild(botRow);
               chatBox.scrollTop = chatBox.scrollHeight;
               adjustContainerHeight();
+              if (voiceMode) {
+                speakText(botMsg.textContent, getSpeakLanguage());
+                voiceMode = false;
+              }
               queryInput.value = "";
             })
             .catch(() => {
@@ -449,6 +477,10 @@
               chatBox.appendChild(errorRow);
               chatBox.scrollTop = chatBox.scrollHeight;
               adjustContainerHeight();
+              if (voiceMode) {
+                speakText(errorMsg.textContent, getSpeakLanguage());
+                voiceMode = false;
+              }
             });
 
           queryInput.value = "";
@@ -466,7 +498,6 @@
 
         // Voice recognition
         function getCurrentLanguage() {
-          // Map language code to browser locale if needed
           const lang = languageSelect.value;
           if (lang === "en") return "en-US";
           if (lang === "hi") return "hi-IN";
@@ -478,39 +509,84 @@
 
         const SpeechRecognition =
           window.SpeechRecognition || window.webkitSpeechRecognition;
+        let recognition = null;
+
+        function showVoiceError(message) {
+          const errorRow = document.createElement("div");
+          errorRow.className = "message-row bot";
+          const botAvatar = document.createElement("div");
+          botAvatar.className = "avatar bot";
+          botAvatar.innerHTML =
+            '<img src="https://cdn-icons-png.flaticon.com/512/4712/4712035.png" alt="Bot" />';
+          const errorMsg = document.createElement("div");
+          errorMsg.className = "message bot-message";
+          errorMsg.textContent = message;
+          errorRow.appendChild(botAvatar);
+          errorRow.appendChild(errorMsg);
+          chatBox.appendChild(errorRow);
+          chatBox.scrollTop = chatBox.scrollHeight;
+        }
 
         if (!SpeechRecognition) {
-          if (voiceBtn) voiceBtn.disabled = true;
+          if (voiceBtn) {
+            voiceBtn.disabled = true;
+            voiceBtn.title =
+              "Voice recognition is not supported in this browser.";
+          }
         } else {
-          const recognition = new SpeechRecognition();
-          recognition.interimResults = false;
+          recognition = new SpeechRecognition();
+          recognition.interimResults = true;
+          recognition.continuous = false;
           recognition.maxAlternatives = 1;
-
-          voiceBtn.addEventListener("click", () => {
-            recognition.lang = getCurrentLanguage();
-            recognition.start();
-          });
-
-          recognition.onresult = (event) => {
-            const transcript = event.results[0][0].transcript;
-            queryInput.value = transcript;
-            // Auto-send voice message
-            sendQuery();
-          };
-
-          recognition.onerror = (event) => {
-            alert("Speech recognition error: " + event.error);
-          };
 
           recognition.onstart = () => {
             voiceBtn.textContent = "🎤 Listening...";
             voiceBtn.disabled = true;
           };
 
+          recognition.onresult = (event) => {
+            const transcript = Array.from(event.results)
+              .map((result) => result[0].transcript)
+              .join("");
+            queryInput.value = transcript;
+            sendQuery();
+          };
+
+          recognition.onerror = (event) => {
+            showVoiceError(
+              "Speech recognition error: " + event.error + ". Please try again."
+            );
+          };
+
+          recognition.onnomatch = () => {
+            showVoiceError(
+              "I could not understand that. Please speak clearly and try again."
+            );
+          };
+
           recognition.onend = () => {
             voiceBtn.textContent = "🎤";
             voiceBtn.disabled = false;
           };
+
+          voiceBtn.addEventListener("click", () => {
+            voiceMode = true;
+            recognition.lang = getCurrentLanguage();
+            try {
+              recognition.start();
+            } catch (error) {
+              showVoiceError(
+                "Cannot start voice recognition: " + error.message
+              );
+              voiceMode = false;
+            }
+          });
+
+          languageSelect.addEventListener("change", () => {
+            if (recognition) {
+              recognition.lang = getCurrentLanguage();
+            }
+          });
         }
       });
     </script>

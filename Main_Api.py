@@ -64,6 +64,41 @@ app = Flask(__name__)
 
 translator = Translator()
 
+SUPPORTED_LANGUAGES = {
+    "en": "English",
+    "hi": "Hindi",
+    "kn": "Kannada",
+    "ta": "Tamil",
+    "te": "Telugu",
+}
+
+
+def translate_text(text, src="auto", dest="en"):
+    if not text:
+        return text
+
+    if src == dest:
+        return text
+
+    try:
+        translated = translator.translate(text, src=src, dest=dest)
+        return translated.text if hasattr(translated, "text") else text
+    except Exception as e:
+        print(f"Translation error ({src} -> {dest}): {e}")
+        return text
+
+
+def normalize_language_code(code):
+    if not code:
+        return "en"
+
+    code = code.lower().strip()
+    return code if code in SUPPORTED_LANGUAGES else "en"
+
+
+def get_language_name(code):
+    return SUPPORTED_LANGUAGES.get(code, "English")
+
 # =========================================================
 # DATABASE CONNECTION
 # =========================================================
@@ -239,26 +274,30 @@ def chat():
         data = request.get_json()
 
         user_input = data.get("query", "")
-        language = data.get("language", "en")
+        language = normalize_language_code(data.get("language", "en"))
 
         # Exit Command
         if user_input.lower() in ["exit", "quit"]:
-
+            goodbye_text = translate_text(
+                "Thank You For Chatting With Me. Goodbye!",
+                src="en",
+                dest=language,
+            )
             return jsonify({
-                "response": "Thank You For Chatting With Me. Goodbye!"
+                "response": goodbye_text
             })
 
         # Clean User Input
         user_input = preprocess_input(user_input)
 
-        # Translate to English
-        translated_input = translator.translate(
+        # Translate user input into English for processing
+        translated_input = translate_text(
             user_input,
             src=language,
             dest="en"
-        ).text
+        )
 
-        print(f"👤 User Query: {translated_input}")
+        print(f"👤 User Query: {translated_input} (original language: {language})")
 
         # =================================================
         # DATABASE RESPONSE
@@ -268,11 +307,11 @@ def chat():
 
         if db_response:
 
-            translated_response = translator.translate(
+            translated_response = translate_text(
                 db_response,
                 src="en",
                 dest=language
-            ).text
+            )
 
             return jsonify({
                 "response": translated_response
@@ -302,11 +341,11 @@ def chat():
                 max_tokens=500
             )
             ai_text = completion.choices[0].message["content"]
-            translated_response = translator.translate(
+            translated_response = translate_text(
                 ai_text,
                 src="en",
                 dest=language
-            ).text
+            )
             return jsonify({
                 "response": translated_response
             })
@@ -322,11 +361,11 @@ def chat():
 
         if web_response:
 
-            translated_response = translator.translate(
+            translated_response = translate_text(
                 web_response,
                 src="en",
                 dest=language
-            ).text
+            )
 
             return jsonify({
                 "response": translated_response
@@ -336,19 +375,28 @@ def chat():
         # DEFAULT RESPONSE
         # =================================================
 
+        default_text = translate_text(
+            "Sorry, I couldn't find the answer. Please try rephrasing your question.",
+            src="en",
+            dest=language,
+        )
+
         return jsonify({
-            "response": (
-                "Sorry, I couldn't find the answer. "
-                "Please try rephrasing your question."
-            )
+            "response": default_text
         })
 
     except Exception as e:
 
         print(f"❌ Server Error: {e}")
 
+        error_text = translate_text(
+            "Server error occurred. Please try again later.",
+            src="en",
+            dest=normalize_language_code(request.json.get("language", "en") if request.json else "en"),
+        )
+
         return jsonify({
-            "response": "Server error occurred. Please try again later."
+            "response": error_text
         })
 
 # =========================================================
