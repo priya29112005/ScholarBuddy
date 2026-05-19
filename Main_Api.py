@@ -34,6 +34,17 @@ except Exception:
             return _R(text)
 
 # =========================================================
+# VOICE MODULE IMPORT
+# =========================================================
+
+try:
+    from voice_module import text_to_speech, validate_language_code
+    VOICE_ENABLED = True
+except Exception as e:
+    print(f"⚠️  Voice module not available: {e}")
+    VOICE_ENABLED = False
+
+# =========================================================
 # OPENAI API CONFIGURATION
 # =========================================================
 
@@ -70,6 +81,7 @@ SUPPORTED_LANGUAGES = {
     "kn": "Kannada",
     "ta": "Tamil",
     "te": "Telugu",
+    "ml": "Malayalam",
 }
 
 
@@ -398,6 +410,90 @@ def chat():
         return jsonify({
             "response": error_text
         })
+
+# =========================================================
+# TEXT-TO-SPEECH ROUTE (Voice Output)
+# =========================================================
+
+@app.route("/synthesize", methods=["POST"])
+def synthesize():
+    """
+    Convert text to speech in the specified language
+    Request: { "text": "Hello", "language": "en" }
+    Response: { "audio": "base64_encoded_audio", "success": true }
+    """
+    try:
+        if not VOICE_ENABLED:
+            return jsonify({
+                "success": False,
+                "error": "Voice synthesis is not enabled. Install google-cloud-texttospeech.",
+                "audio": None
+            }), 503
+
+        data = request.get_json()
+        text = data.get("text", "")
+        language = normalize_language_code(data.get("language", "en"))
+
+        if not text:
+            return jsonify({
+                "success": False,
+                "error": "Text is required",
+                "audio": None
+            }), 400
+
+        print(f"🔊 Synthesizing speech: {text[:50]}... ({language})")
+        
+        result = text_to_speech(text, language)
+        
+        return jsonify(result)
+
+    except Exception as e:
+        print(f"❌ TTS Error: {e}")
+        return jsonify({
+            "success": False,
+            "error": str(e),
+            "audio": None
+        }), 500
+
+# =========================================================
+# SPEECH-TO-TEXT ROUTE (Voice Input) - For future cloud integration
+# =========================================================
+
+@app.route("/transcribe", methods=["POST"])
+def transcribe():
+    """
+    Placeholder for server-side transcription
+    Note: We're using Web Speech API (client-side) for now
+    """
+    try:
+        if 'audio' not in request.files:
+            return jsonify({
+                "success": False,
+                "text": None,
+                "error": "No audio file provided"
+            }), 400
+
+        audio_file = request.files['audio']
+        language = normalize_language_code(request.form.get("language", "en"))
+
+        print(f"🎤 Transcribing audio ({language})...")
+        
+        # TODO: Implement server-side transcription with Google Cloud Speech-to-Text
+        # For now, Web Speech API handles this client-side
+        
+        return jsonify({
+            "success": False,
+            "text": None,
+            "error": "Server-side transcription not yet implemented. Using Web Speech API instead."
+        }), 501
+
+    except Exception as e:
+        print(f"❌ Transcription Error: {e}")
+        return jsonify({
+            "success": False,
+            "text": None,
+            "error": str(e)
+        }), 500
 
 # =========================================================
 # MAIN FUNCTION

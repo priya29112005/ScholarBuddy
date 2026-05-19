@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
   <head>
     <link
@@ -308,7 +308,9 @@
         border-radius: 50%;
         font-size: 1.25em;
         cursor: pointer;
-        transition: background 0.3s ease, box-shadow 0.3s;
+        transition:
+          background 0.3s ease,
+          box-shadow 0.3s;
         box-shadow: 0 2px 8px rgba(0, 170, 255, 0.08);
         margin-left: 0;
       }
@@ -361,7 +363,10 @@
         function adjustContainerHeight() {
           setTimeout(() => {
             const scrollHeight = chatBox.scrollHeight;
-            const newHeight = Math.min(scrollHeight + 140, window.innerHeight * 0.9);
+            const newHeight = Math.min(
+              scrollHeight + 140,
+              window.innerHeight * 0.9,
+            );
             chatContainer.style.height = newHeight + "px";
           }, 100);
         }
@@ -370,6 +375,57 @@
         let voiceMode = false;
 
         function speakText(text, lang) {
+          if (!text) return;
+
+          // Use Google Cloud TTS for better multilingual voice quality
+          const langMap = {
+            "en-US": "en",
+            "hi-IN": "hi",
+            "kn-IN": "kn",
+            "ta-IN": "ta",
+            "te-IN": "te",
+            "ml-IN": "ml",
+          };
+
+          const language = langMap[lang] || "en";
+
+          fetch("/synthesize", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ text, language }),
+          })
+            .then((res) => res.json())
+            .then((data) => {
+              if (data.success && data.audio) {
+                const binaryString = atob(data.audio);
+                const bytes = new Uint8Array(binaryString.length);
+                for (let i = 0; i < binaryString.length; i++) {
+                  bytes[i] = binaryString.charCodeAt(i);
+                }
+                const blob = new Blob([bytes], { type: "audio/mp3" });
+                const url = URL.createObjectURL(blob);
+                const audio = new Audio();
+                audio.src = url;
+                audio.play().catch((err) => {
+                  console.error("Audio playback failed:", err);
+                  // Fallback to Web Speech API
+                  fallbackSpeak(text, lang);
+                });
+              } else {
+                console.warn(
+                  "TTS synthesis failed, falling back to Web Speech API",
+                );
+                fallbackSpeak(text, lang);
+              }
+            })
+            .catch((err) => {
+              console.error("TTS request failed:", err);
+              // Fallback to Web Speech API
+              fallbackSpeak(text, lang);
+            });
+        }
+
+        function fallbackSpeak(text, lang) {
           if (!window.speechSynthesis || !text) return;
           const utterance = new SpeechSynthesisUtterance(text);
           utterance.lang = lang;
@@ -384,6 +440,7 @@
           if (lang === "kn") return "kn-IN";
           if (lang === "ta") return "ta-IN";
           if (lang === "te") return "te-IN";
+          if (lang === "ml") return "ml-IN";
           return "en-US";
         }
 
@@ -504,6 +561,7 @@
           if (lang === "kn") return "kn-IN";
           if (lang === "ta") return "ta-IN";
           if (lang === "te") return "te-IN";
+          if (lang === "ml") return "ml-IN";
           return "en-US";
         }
 
@@ -554,13 +612,15 @@
 
           recognition.onerror = (event) => {
             showVoiceError(
-              "Speech recognition error: " + event.error + ". Please try again."
+              "Speech recognition error: " +
+                event.error +
+                ". Please try again.",
             );
           };
 
           recognition.onnomatch = () => {
             showVoiceError(
-              "I could not understand that. Please speak clearly and try again."
+              "I could not understand that. Please speak clearly and try again.",
             );
           };
 
@@ -576,7 +636,7 @@
               recognition.start();
             } catch (error) {
               showVoiceError(
-                "Cannot start voice recognition: " + error.message
+                "Cannot start voice recognition: " + error.message,
               );
               voiceMode = false;
             }
@@ -608,7 +668,7 @@
           class="fa-solid fa-robot"
           style="margin-right: 3px; font-size: 1em"
         ></i>
-       ScholarBuddy
+        ScholarBuddy
       </a>
       <div class="nav-links">
         <a href="/">Home</a>
@@ -660,6 +720,7 @@
           <option value="kn">Kannada</option>
           <option value="ta">Tamil</option>
           <option value="te">Telugu</option>
+          <option value="ml">Malayalam</option>
         </select>
       </div>
     </div>

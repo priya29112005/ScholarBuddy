@@ -1,0 +1,152 @@
+/* Voice Control Styles for ScholarBuddy */
+
+.voice-controls {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  margin: 10px 0;
+}
+
+.voice-btn {
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  border: none;
+  color: white;
+  padding: 12px 16px;
+  border-radius: 50px;
+  cursor: pointer;
+  font-size: 16px;
+  transition: all 0.3s ease;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 600;
+}
+
+.voice-btn:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 20px rgba(102, 126, 234, 0.4);
+}
+
+.voice-btn:active {
+  transform: translateY(0);
+}
+
+#mic-btn {
+  background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+}
+
+#mic-btn.recording {
+  animation: pulse 1.5s infinite;
+  background: linear-gradient(135deg, #ff6b6b 0%, #ee5a6f 100%);
+}
+
+#speaker-btn {
+  background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+}
+
+#speaker-btn.playing {
+  animation: bounce 1s infinite;
+}
+
+#speaker-btn.muted {
+  opacity: 0.5;
+}
+
+@keyframes pulse {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 rgba(245, 87, 108, 0.7);
+  }
+  50% {
+    box-shadow: 0 0 0 10px rgba(245, 87, 108, 0);
+  }
+}
+
+@keyframes bounce {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-5px);
+  }
+}
+
+.voice-status {
+  font-size: 12px;
+  color: #a0aec0;
+  margin-left: 10px;
+}
+
+.voice-status.listening {
+  color: #f5576c;
+  font-weight: 600;
+}
+
+.voice-status.playing {
+  color: #4facfe;
+  font-weight: 600;
+}
+
+.microphone-icon {
+  transition: all 0.3s ease;
+}
+
+.mic-btn.recording .microphone-icon {
+  animation: micPulse 1s infinite;
+}
+
+@keyframes micPulse {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.1);
+  }
+}
+
+.input-group-voice {
+  display: flex;
+  gap: 10px;
+  align-items: stretch;
+  width: 100%;
+}
+
+#user-input {
+  flex: 1;
+  padding: 12px 16px;
+  border: 2px solid transparent;
+  border-radius: 25px;
+  background: rgba(255, 255, 255, 0.1);
+  color: white;
+  font-size: 15px;
+  transition: all 0.3s ease;
+}
+
+#user-input:focus {
+  outline: none;
+  background: rgba(255, 255, 255, 0.15);
+  border-color: #667eea;
+}
+
+#user-input::placeholder {
+  color: rgba(255, 255, 255, 0.6);
+}
+
+/* Responsive Voice Controls */
+@media (max-width: 768px) {
+  .voice-controls {
+    gap: 8px;
+    margin: 8px 0;
+  }
+
+  .voice-btn {
+    padding: 10px 12px;
+    font-size: 14px;
+  }
+
+  .voice-btn i {
+    font-size: 14px;
+  }
+}
